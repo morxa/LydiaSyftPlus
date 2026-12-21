@@ -36,3 +36,6 @@
 *.dot
 *.res
 *.strategy
+
+# build directories
+build*/

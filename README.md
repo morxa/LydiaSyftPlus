@@ -185,9 +185,23 @@ Options:
                               Starting player:
                               agent=1;
                               environment=0.
+  -g,--game-solver INT REQUIRED
+                              Game:
+                              Manna-Pnueli-Adv=2;
+                              Manna-Pnueli=1;
+                              Emerson-Lei=0.
+  -v,--verbose                Enable verbose mode
 ```
 
-Directory `examples/ltlfplus` provide two running examples. Use the following:
+Directory `examples/ltlfplus` provides running examples. For instance, from that directory:
 
-1. `./LydiaSyftEL -i test.ltlfplus -p test.part -s 1` # Realizable
-2. `./LydiaSyftEL -i test2.ltlfplus -p test2.part -s 1` # Unrealizable
+1. `./LydiaSyftEL -i test.ltlfplus -p test.part -s 1 -g 0` # Realizable
+2. `./LydiaSyftEL -i test3.ltlfplus -p test3.part -s 1 -g 0` # Unrealizable
+
+## Run the tests
+
+The tests are built by default (`-DLYDIASYFT_ENABLE_TESTS=OFF` disables them):
+
+```
+cd build && ctest
+```
