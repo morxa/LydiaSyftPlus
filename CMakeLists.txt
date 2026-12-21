@@ -95,6 +95,16 @@ set(WITH_SYFT OFF)
 set(LYDIA_ENABLE_TESTS OFF)
 set(LYDIA_ENABLE_BENCHMARK OFF)
 add_subdirectory(${LYDIA_DIR})
+# Lydia links flex's libfl, but all of its lexers use %option noyywrap and do
+# not need it. Some distributions (e.g. Fedora) ship libfl.so with flex's
+# default main(), which references an unprefixed yylex and breaks linking.
+foreach(_prop LINK_LIBRARIES INTERFACE_LINK_LIBRARIES)
+  get_target_property(_lydia_libs lydia ${_prop})
+  if(_lydia_libs AND FL_LIBRARY)
+    list(REMOVE_ITEM _lydia_libs ${FL_LIBRARY})
+    set_target_properties(lydia PROPERTIES ${_prop} "${_lydia_libs}")
+  endif()
+endforeach()
 set(LYDIA_LIBRARIES lydia)
 
 set(LYDIA_INCLUDE_DIR ${LYDIA_DIR}/lib/include)
