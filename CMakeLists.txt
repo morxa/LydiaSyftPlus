@@ -74,6 +74,22 @@ else()
 endif()
 
 
+# Lydia's own find modules hard-code /usr/local. CUDD_INCLUDE_DIRS and
+# CUDD_LIBRARIES are already in the cache from find_package(cudd), so Lydia
+# reuses them; pre-set the differently named MONA variables that Lydia looks
+# for, so that CUDD_ROOT/MONA_ROOT also apply to the submodule.
+set(MONA_INCLUDE_DIRS "${MONA_ROOT}/include" CACHE PATH "MONA include directory (for Lydia)")
+foreach(_mona_lib MEM BDD DFA GTA)
+  string(TOLOWER ${_mona_lib} _mona_lib_lower)
+  if(MONA_USE_STATIC_LIBS)
+    set(_mona_lib_name "libmona${_mona_lib_lower}.a")
+  else()
+    set(_mona_lib_name "mona${_mona_lib_lower}")
+  endif()
+  find_library(MONA_${_mona_lib}_LIBRARY NAMES ${_mona_lib_name}
+               PATHS "${MONA_ROOT}/lib" NO_DEFAULT_PATH)
+endforeach()
+
 set(LYDIA_DIR ${PROJECT_SOURCE_DIR}/submodules/lydia)
 set(WITH_SYFT OFF)
 set(LYDIA_ENABLE_TESTS OFF)

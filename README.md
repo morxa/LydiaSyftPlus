@@ -122,6 +122,20 @@ sudo mkdir -p /usr/local/include/mona
 sudo cp Mem/mem.h Mem/gnuc.h Mem/dlmalloc.h BDD/bdd_external.h BDD/bdd_dump.h BDD/bdd_internal.h BDD/bdd.h BDD/hash.h DFA/dfa.h GTA/gta.h config.h /usr/local/include/mona
 ```
 
+### Installing CUDD and MONA without root
+
+CUDD and MONA can also be installed into any other prefix, e.g. `~/.local`:
+pass `--prefix=$HOME/.local` to their `./configure`, run `make install`
+without `sudo`, and copy the MONA headers to `$HOME/.local/include/mona`.
+Then tell CMake where they are:
+
+```
+cmake -B build -DCUDD_ROOT=$HOME/.local -DMONA_ROOT=$HOME/.local
+```
+
+The environment variables `CUDD_ROOT` and `MONA_ROOT` work as well. Both
+default to `/usr/local`.
+
 
 ### Install Lydia
 

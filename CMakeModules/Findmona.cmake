@@ -17,14 +17,16 @@
 # MONA_LIBRARIES The MONA library
 # MONA_INCLUDE_DIRS The location of MONA headers
 
-# Get hint from environment variable (if any)
+# Installation prefix: -DMONA_ROOT=..., else the MONA_ROOT environment
+# variable, else /usr/local.
 if(NOT MONA_ROOT AND DEFINED ENV{MONA_ROOT})
-    set(MONA_ROOT "$ENV{MONA_ROOT}" CACHE PATH "MONA base directory location (optional, used for nonstandard installation paths)")
-    mark_as_advanced(MONA_ROOT)
+    set(MONA_ROOT "$ENV{MONA_ROOT}")
 endif()
-
-#set(MONA_ROOT "$ENV{HOME}/install")
-set(MONA_ROOT "/usr/local")
+if(NOT MONA_ROOT)
+    set(MONA_ROOT "/usr/local")
+endif()
+set(MONA_ROOT "${MONA_ROOT}" CACHE PATH "MONA installation prefix")
+mark_as_advanced(MONA_ROOT)
 # Search path for nonstandard locations
 if(MONA_ROOT)
     set(MONA_INCLUDE_PATH PATHS "${MONA_ROOT}/include/mona" NO_DEFAULT_PATH)

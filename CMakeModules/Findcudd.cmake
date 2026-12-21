@@ -17,14 +17,16 @@
 # CUDD_LIBRARIES The CUDD library
 # CUDD_INCLUDE_DIRS The location of CUDD headers
 
-# Get hint from environment variable (if any)
+# Installation prefix: -DCUDD_ROOT=..., else the CUDD_ROOT environment
+# variable, else /usr/local.
 if(NOT CUDD_ROOT AND DEFINED ENV{CUDD_ROOT})
-	set(CUDD_ROOT "$ENV{CUDD_ROOT}" CACHE PATH "CUDD base directory location (optional, used for nonstandard installation paths)")
-	mark_as_advanced(CUDD_ROOT)
+	set(CUDD_ROOT "$ENV{CUDD_ROOT}")
 endif()
-
-#set(CUDD_ROOT "$ENV{HOME}/install")
-set(CUDD_ROOT "/usr/local")
+if(NOT CUDD_ROOT)
+	set(CUDD_ROOT "/usr/local")
+endif()
+set(CUDD_ROOT "${CUDD_ROOT}" CACHE PATH "CUDD installation prefix")
+mark_as_advanced(CUDD_ROOT)
 
 # Search path for nonstandard locations
 if(CUDD_ROOT)
