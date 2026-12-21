@@ -115,15 +115,16 @@ set(EXT_INCLUDE_PATH ${LYDIA_INCLUDE_DIR} ${LYDIA_THIRD_PARTY_INCLUDE_PATH} ${CU
 
 message(STATUS EXT_LIBRARIES_PATH ${EXT_LIBRARIES_PATH})
 
-#enable_testing()
+enable_testing()
 
 add_subdirectory(src)
 
-# TODO. Fix tests and examples to be compliant with LydiaSyft-EL
-# if (LYDIASYFT_ENABLE_TESTS)
-  # add_subdirectory(test)
-# endif()
+if (LYDIASYFT_ENABLE_TESTS)
+  add_subdirectory(test)
+endif()
 
+# TODO. Fix examples to be compliant with LydiaSyft-EL
+# (examples/09_ltlf_plus_synthesis uses the old LTLfPlus API).
 # if (LYDIASYFT_ENABLE_EXAMPLES)
   # add_subdirectory(examples)
 # endif()

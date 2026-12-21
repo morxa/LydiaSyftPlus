@@ -5,7 +5,7 @@ Include(FetchContent)
 FetchContent_Declare(
     Catch2
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG        v3.2.1 # or a later release
+    GIT_TAG        v3.16.1 # v3.2.1 does not compile with GCC >= 15 (missing <cstdint>)
 )
 
 FetchContent_MakeAvailable(Catch2)
