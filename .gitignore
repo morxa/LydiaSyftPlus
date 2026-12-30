@@ -42,3 +42,7 @@ build*/
 
 # Python bytecode
 __pycache__/
+
+# apptainer images
+*.sif
+*_env.tar
