@@ -39,3 +39,6 @@
 
 # build directories
 build*/
+
+# Python bytecode
+__pycache__/

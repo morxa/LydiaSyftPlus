@@ -24,3 +24,12 @@ include(Catch)
 catch_discover_tests(tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 add_test(NAME tests COMMAND tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# EAA, MAG and AAE regression tests (benchmarks/regression.py), run on the built solvers
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME formalization_regression
+           COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/benchmarks/regression.py
+                   --bin $<TARGET_FILE:LydiaSyftEL>
+                   --mag-bin $<TARGET_FILE:LydiaSyftMAG>)
+endif()
