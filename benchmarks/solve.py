@@ -10,6 +10,10 @@ assumption, goal) and a partition file. The script builds
 and calls LydiaSyftEL on each with the agent moving first (-s 1). For MAG
 (--form mag) it calls LydiaSyftMAG on the three files; MAG always uses
 Emerson-Lei, so --solver does not apply and the solver column shows "mag".
+--form proper runs the properness test (LydiaSyftMAG --properness-only); its
+result column reads env=yes|no,agt=yes|no,safety=yes|no,prop2=yes|no: phi_env
+proper, phi_agt proper for the agent, phi_agt syntactically safety, and
+whether Proposition 2 applies.
 Every run gets a time limit and an address-space limit.
 
 With --hard FILE, a hard constraint is conjoined to the whole EAA and AAE
@@ -42,6 +46,7 @@ BIN_DIR = Path(__file__).resolve().parent.parent / "build" / "bin"
 DEFAULT_BIN = BIN_DIR / "LydiaSyftEL"
 DEFAULT_MAG_BIN = BIN_DIR / "LydiaSyftMAG"
 FORMALIZATIONS = ("eaa", "aae", "mag")
+FORMS = FORMALIZATIONS + ("proper",)
 
 
 def eaa(env, agt, goal):
@@ -81,6 +86,25 @@ def run_mag(env_file, agt_file, goal_file, part, binary, timeout, mem_mb, hard_f
     if hard_file:
         cmd += ["--hard", str(hard_file)]
     return run_command(cmd, timeout, mem_mb)
+
+
+PROPERNESS_LINES = {"env": "phi_env proper: ", "agt": "phi_agt proper for the agent: ",
+                    "safety": "phi_agt safety (syntactic): ", "prop2": "Proposition 2 applies: "}
+
+
+def run_properness(env_file, agt_file, goal_file, part, binary, timeout, mem_mb):
+    """Run the properness test. Returns (result, seconds, max_rss_mb, output)."""
+    cmd = [str(binary), "-e", str(env_file), "-a", str(agt_file), "-g", str(goal_file),
+           "-p", str(part), "-s", "1", "--properness-only"]
+    result, seconds, rss_mb, out = run_command(cmd, timeout, mem_mb)
+    values = {}
+    for line in out.splitlines():
+        for key, prefix in PROPERNESS_LINES.items():
+            if line.startswith(prefix):
+                values[key] = line[len(prefix):].strip()
+    if len(values) == len(PROPERNESS_LINES):
+        result = ",".join(f"{k}={values[k]}" for k in PROPERNESS_LINES)
+    return result, seconds, rss_mb, out
 
 
 def run_command(cmd, timeout, mem_mb):
@@ -132,7 +156,7 @@ def parse_args(argv):
     p.add_argument("--agt")
     p.add_argument("--goal")
     p.add_argument("--hard", help="LTLf+ file with a hard constraint")
-    p.add_argument("--form", nargs="+", choices=FORMALIZATIONS, default=["eaa", "aae"])
+    p.add_argument("--form", nargs="+", choices=FORMS, default=["eaa", "aae"])
     p.add_argument("--solver", nargs="+", type=int, choices=(0, 1, 2), default=[0],
                    help="0 Emerson-Lei, 1 Manna-Pnueli, 2 adversarial Manna-Pnueli (default 0)")
     p.add_argument("--timeout", type=float, default=1000, help="seconds per run (default 1000)")
@@ -161,6 +185,13 @@ def main(argv=None):
     parts = [read_formula(f) for f in (args.env, args.agt, args.goal)]
     hard = read_formula(args.hard) if args.hard else None
     for form in args.form:
+        if form == "proper":
+            result, seconds, rss, out = run_properness(args.env, args.agt, args.goal, args.part,
+                                                       args.mag_bin, args.timeout, args.mem)
+            print(f"{args.name}\tproper\tmag\t{result}\t{seconds:.2f}\t{rss:.0f}", flush=True)
+            if result == "ERROR" and args.verbose:
+                print(out, file=sys.stderr)
+            continue
         if form == "mag":
             result, seconds, rss, out = run_mag(args.env, args.agt, args.goal, args.part,
                                                 args.mag_bin, args.timeout, args.mem, args.hard)
