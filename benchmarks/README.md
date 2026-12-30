@@ -41,11 +41,13 @@ Each `generate.py` writes the instance files into OUTDIR. Its docstring gives th
 | Family | Generator | Expected (EAA/MAG/AAE) |
 |---|---|---|
 | Robot loading | `robot-loading/generate.py N {immediate,eventually} OUTDIR`, `... N within OUTDIR K` | immediate R/R/U; eventually R/R/R; within K R/R/U |
-| Tree chopping | `tree-chopping/generate.py N {terminating,control} OUTDIR` | terminating R/U/U; control R/R/R |
-| Mandatory stop | `mandatory-stop/generate.py N {paper,noclean} OUTDIR` | paper R/R/R; noclean R/U/U |
+| Tree chopping | `tree-chopping/generate.py N {terminating,control} OUTDIR [--compact]` | terminating R/U/U; control R/R/R |
+| Mandatory stop | `mandatory-stop/generate.py N {paper,noclean} OUTDIR [--compact]` | paper R/R/R; noclean R/U/U |
 | Vacuum robot | `vacuum-robot/generate.py N {leaves,stays} {conditioned,unconditioned} OUTDIR` (N ≥ 2) | leaves R/R/R; stays U/U/U |
-| Collaborative DECLARE | `collaborative-declare/generate.py N {ex4,ex7} {none,delivery} OUTDIR`; the hard constraint is `nN.hard.ltlfplus`, for `--hard` | ex4 none R/R/R; ex4 delivery R/R/U; ex7 R/U/U (φ_agt inconsistent under MAG); ex4 with `--hard` R/U/U |
+| Collaborative DECLARE | `collaborative-declare/generate.py N {ex4,ex7} {none,delivery} OUTDIR [--plain]`; the hard constraint is `nN.hard.ltlfplus`, for `--hard` | ex4 none R/R/R; ex4 delivery R/R/U; ex7 R/U/U (φ_agt inconsistent under MAG); ex4 with `--hard` R/U/U |
 
 The robot-loading and tree-chopping generators also write the EAA and AAE formulas (`.eaa.ltlfplus`, `.aae.ltlfplus`) for running LydiaSyftEL directly.
+
+**Compact encodings.** `--compact` (tree chopping, mandatory stop) and the default of collaborative DECLARE (`--plain` for the rule-by-rule version) write equivalent formulas with fewer colours. The A(...) rules of each tree, lab or order are merged into one A(...), since A(φ) ∧ A(ψ) ≡ A(φ ∧ ψ). In DECLARE, each rule whose truth value along a trace changes only finitely often becomes one AE(...), which gives its final value. Fairness and response rules stay as they are. This is much faster: tree chopping n = 3 goes from about 100 s to about 1 s.
 
 **Size limit.** The Emerson-Lei solver (and so MAG and the properness test) builds its Zielonka tree from all 2^k subsets of the k colours. Beyond about 25 colours this exceeds 4 GB; collaborative DECLARE with n = 2 already fails there.

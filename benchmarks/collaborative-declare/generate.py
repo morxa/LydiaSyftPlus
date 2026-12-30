@@ -27,6 +27,17 @@ Per order k:
   hard     A(G(pay -> X(G(pay -> X(G(!ship && !refund))))))
                                                          the seller does nothing after a second payment
 
+Default (compact) encoding, equivalent to the one above: per order and
+player, all A(...) rules are merged into one A(...), and the rules whose
+value settles along every trace become one AE(...) each:
+  set if pay      AE((F(pay)) -> (F(set)))
+  Example 7       AE((F(refund)) -> (F(cancel)))
+  delivery        AE((G(!pay)) || (F(cancel)) || ((F(ship)) && (G(!refund))))
+The response rule keeps its own AE, since its value may change infinitely
+often. This gives 4 to 6 colours per order instead of 13 to 16, which keeps
+n = 2 within the Emerson-Lei solver's limit. --plain writes the rules one by
+one, as listed above.
+
 Expected (by hand, EAA/MAG/AAE):
   ex4 none R/R/R; ex4 delivery R/R/U; ex7 none or delivery R/U/U (phi_agt
   inconsistent under MAG); ex4 with the hard constraint, none or delivery R/U/U.
@@ -34,7 +45,7 @@ Expected (by hand, EAA/MAG/AAE):
 The hard constraint is conjoined to the whole formula, outside the
 implication: pass the .hard.ltlfplus file to solve.py with --hard.
 
-Usage: generate.py N {ex4,ex7} {none,delivery} OUTDIR
+Usage: generate.py N {ex4,ex7} {none,delivery} OUTDIR [--plain]
 Writes n{N}-{rules}-{goal}.{env,agt,goal}.ltlfplus, n{N}.hard.ltlfplus and n{N}.part.
 """
 import sys
@@ -46,13 +57,37 @@ def conj(parts):
 
 
 def main():
-    n, rules, goal_kind, out = int(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
+    args = [a for a in sys.argv[1:] if a != "--plain"]
+    plain = len(args) < len(sys.argv) - 1
+    n, rules, goal_kind, out = int(args[0]), args[1], args[2], Path(args[3])
     assert n >= 1 and rules in ("ex4", "ex7") and goal_kind in ("none", "delivery")
     ks = range(1, n + 1)
 
     env, agt, goal, hard = [], [], [], []
     for k in ks:
         st, pay, cancel, ship, refund = (f"{v}_{k}" for v in ("set", "pay", "cancel", "ship", "refund"))
+        if not plain:
+            env += [
+                "A(" + conj([f"G(!({st} && {pay}) && !({st} && {cancel}) && !({pay} && {cancel}))",
+                             f"G({pay} -> X(G(!{pay})))",
+                             f"G({cancel} -> X(G(!{cancel})))",
+                             f"G({ship} -> G(!{st} && !{cancel}))"]) + ")",
+                f"AE((F({pay})) -> (F({st})))",
+            ]
+            agt += [
+                "A(" + conj([f"G(!({ship} && {refund}))",
+                             f"(G(!{ship})) || ((!{ship}) U ({st} && !{ship}))",
+                             f"(G(!{ship})) || ((!{ship}) U ({pay} && !{ship}))",
+                             f"(G(!{refund})) || ((!{refund}) U ({pay} && !{refund}))",
+                             f"G({cancel} -> X(G(!{ship})))"]) + ")",
+                f"AE(G({pay} -> X(F({ship} || {refund}))))",
+            ]
+            if rules == "ex7":
+                agt.append(f"AE((F({refund})) -> (F({cancel})))")
+            if goal_kind == "delivery":
+                goal.append(f"AE((G(!{pay})) || (F({cancel})) || ((F({ship})) && (G(!{refund}))))")
+            hard.append(f"A(G({pay} -> X(G({pay} -> X(G(!{ship} && !{refund}))))))")
+            continue
         env += [
             f"A(G(!({st} && {pay}) && !({st} && {cancel}) && !({pay} && {cancel})))",
             f"A(G({pay} -> X(G(!{pay}))))",

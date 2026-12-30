@@ -21,7 +21,11 @@ A bare true is not an LTLf+ formula, hence A(tt) for the control variant.
 Writes env/agt/goal files, the partition, and the Boolean reductions
   eaa = phi_env -> (phi_agt && phi_goal)
   aae = phi_agt && (phi_env -> phi_goal)
-Usage: generate.py N {terminating,control} OUTDIR
+With --compact, the A(...) rules of each tree in phi_env are merged into one
+A(...), and so are all A(...) rules of phi_agt (an equivalent encoding with
+fewer colours); the fairness rules stay as they are.
+
+Usage: generate.py N {terminating,control} OUTDIR [--compact]
 """
 import sys
 from pathlib import Path
@@ -32,14 +36,24 @@ def conj(parts):
 
 
 def main():
-    n, variant, out = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    args = [a for a in sys.argv[1:] if a != "--compact"]
+    compact = len(args) < len(sys.argv) - 1
+    n, variant, out = int(args[0]), args[1], Path(args[2])
     assert variant in ("terminating", "control")
     rs = range(1, n + 1)
-    env = conj(
-        [f"A((down_{i} -> chop_{i}) && G((!down_{i} && X[!](down_{i})) -> X[!](chop_{i})))" for i in rs]
-        + [f"A(G(down_{i} -> X(down_{i})))" for i in rs]
-        + [f"(AE(F(chop_{i} && X(ff)))) -> (E(F(down_{i})))" for i in rs])
-    if variant == "terminating":
+    fairness = [f"(AE(F(chop_{i} && X(ff)))) -> (E(F(down_{i})))" for i in rs]
+    if compact:
+        env = conj([f"A(((down_{i} -> chop_{i}) && G((!down_{i} && X[!](down_{i})) -> X[!](chop_{i})))"
+                    f" && (G(down_{i} -> X(down_{i}))))" for i in rs] + fairness)
+    else:
+        env = conj(
+            [f"A((down_{i} -> chop_{i}) && G((!down_{i} && X[!](down_{i})) -> X[!](chop_{i})))" for i in rs]
+            + [f"A(G(down_{i} -> X(down_{i})))" for i in rs]
+            + fairness)
+    if variant == "terminating" and compact:
+        agt = conj(["E(F(stop))",
+                    "A(" + conj(["G(stop -> X(stop))"] + [f"G(stop -> !chop_{i})" for i in rs]) + ")"])
+    elif variant == "terminating":
         agt = conj(["E(F(stop))", "A(G(stop -> X(stop)))"]
                    + [f"A(G(stop -> !chop_{i}))" for i in rs])
     else:

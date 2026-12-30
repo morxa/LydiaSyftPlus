@@ -29,7 +29,11 @@ effects and phi_env would not be proper.
 Variant "paper" has the action clean_i, variant "noclean" does not.
 Expected (by hand, EAA/MAG/AAE): paper R/R/R; noclean R/U/U.
 
-Usage: generate.py N {paper,noclean} OUTDIR
+With --compact, the A(...) rules of each lab in phi_env are merged into one
+A(...), and so are the A(...) rules of phi_agt (an equivalent encoding with
+fewer colours); the fairness rules stay as they are.
+
+Usage: generate.py N {paper,noclean} OUTDIR [--compact]
 Writes n{N}-{variant}.{env,agt,goal}.ltlfplus and n{N}-{variant}.part.
 """
 import sys
@@ -41,7 +45,9 @@ def conj(parts):
 
 
 def main():
-    n, variant, out = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    args = [a for a in sys.argv[1:] if a != "--compact"]
+    compact = len(args) < len(sys.argv) - 1
+    n, variant, out = int(args[0]), args[1], Path(args[2])
     assert variant in ("paper", "noclean") and n >= 1
     rs = range(1, n + 1)
     actions = ["wait"] + [f"get_out_{i}" for i in rs] + ["stop"]
@@ -53,6 +59,7 @@ def main():
 
     env = []
     for i in rs:
+        start = len(env)
         env.append(f"A(dust_{i} && !out_{i})")
         if variant == "paper":
             env.append(f"A(G((!out_{i} && X[!]({one(f'clean_{i}')})) -> X[!](!out_{i} && !dust_{i})))")
@@ -65,8 +72,16 @@ def main():
         if elsewhere:
             env.append(f"A(G((X[!]({' || '.join(f'({o})' for o in elsewhere)})) -> "
                        f"((dust_{i} <-> X[!](dust_{i})) && (out_{i} <-> X[!](out_{i})))))")
+        if compact:
+            # merge this lab's A(...) rules; the fairness rule is not an A rule
+            lab = env[start:]
+            rules = [r[2:-1] for r in lab if r.startswith("A(")]
+            env[start:] = ["A(" + conj(rules) + ")"] + [r for r in lab if not r.startswith("A(")]
     others = " || ".join(a for a in actions if a != "stop")
-    agt = ["E(F(stop))", "A(G(stop -> X(stop)))", f"A(G(stop -> !({others})))"]
+    if compact:
+        agt = ["E(F(stop))", f"A((G(stop -> X(stop))) && (G(stop -> !({others}))))"]
+    else:
+        agt = ["E(F(stop))", "A(G(stop -> X(stop)))", f"A(G(stop -> !({others})))"]
     goal = [f"E((!stop) U (out_{i} && !dust_{i} && !stop))" for i in rs]
 
     out.mkdir(parents=True, exist_ok=True)
