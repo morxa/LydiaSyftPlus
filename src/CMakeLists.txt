@@ -6,15 +6,17 @@ include_directories(cli ${UTILS_INCLUDE_PATH} ${PARSER_INCLUDE_PATH} ${SYNTHESIS
 #add_executable(LydiaSyft Main.cpp cli/base.cpp cli/fairness.cpp cli/gr1.cpp cli/maxset.cpp cli/stability.cpp cli/synthesis.cpp)
 add_executable(LydiaSyftEL LTLfPlusSynthesisMain.cpp)
 add_executable(PLydiaSyftEL PPLTLfPlusSynthesisMain.cpp)
+add_executable(LydiaSyftMAG MAGSynthesisMain.cpp)
 add_executable(PPLTL2SDFA PPLTL2SDFA.cpp)
 
 #target_link_libraries(LydiaSyft ${PARSER_LIB_NAME} ${SYNTHESIS_LIB_NAME} ${UTILS_LIB_NAME} ${LYDIA_LIBRARIES})
 target_link_libraries(LydiaSyftEL  ${PARSER_LIB_NAME} ${SYNTHESIS_LIB_NAME} ${UTILS_LIB_NAME} ${LYDIA_LIBRARIES})
 target_link_libraries(PLydiaSyftEL  ${PARSER_LIB_NAME} ${SYNTHESIS_LIB_NAME} ${UTILS_LIB_NAME} ${LYDIA_LIBRARIES})
+target_link_libraries(LydiaSyftMAG  ${PARSER_LIB_NAME} ${SYNTHESIS_LIB_NAME} ${UTILS_LIB_NAME} ${LYDIA_LIBRARIES})
 target_link_libraries(PPLTL2SDFA  ${PARSER_LIB_NAME} ${SYNTHESIS_LIB_NAME} ${UTILS_LIB_NAME} ${LYDIA_LIBRARIES})
 
 
-install(TARGETS LydiaSyftEL PLydiaSyftEL PPLTL2SDFA
+install(TARGETS LydiaSyftEL PLydiaSyftEL LydiaSyftMAG PPLTL2SDFA
   RUNTIME DESTINATION bin
   LIBRARY DESTINATION lib
   )

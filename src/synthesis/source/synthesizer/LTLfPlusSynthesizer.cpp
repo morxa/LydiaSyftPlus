@@ -25,8 +25,7 @@ namespace Syft {
     var_mgr_ = var_mgr;
   }
 
-  // TODO create a run
-  ELSynthesisResult LTLfPlusSynthesizer::run() const {
+  std::pair<SymbolicStateDfa, std::vector<CUDD::BDD>> LTLfPlusSynthesizer::build_arena() const {
     std::vector<SymbolicStateDfa> vec_spec;
     std::vector<CUDD::BDD> goal_states;
     // ensures that the "order" of colors is respected
@@ -132,6 +131,12 @@ namespace Syft {
 
     SymbolicStateDfa arena = SymbolicStateDfa::product_AND(vec_spec);
     // arena.dump_dot("arena.dot");
+    return {arena, goal_states};
+  }
+
+  // TODO create a run
+  ELSynthesisResult LTLfPlusSynthesizer::run() const {
+    auto [arena, goal_states] = build_arena();
     std::shared_ptr<EmersonLei> emerson_lei = std::make_shared<EmersonLei>(arena, color_formula_, starting_player_, protagonist_player_,
                       goal_states, var_mgr_->cudd_mgr()->bddOne(), var_mgr_->cudd_mgr()->bddZero(), var_mgr_->cudd_mgr()->bddZero(), false);
     emerson_lei_ = emerson_lei;

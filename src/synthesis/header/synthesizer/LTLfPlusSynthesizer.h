@@ -55,6 +55,16 @@ namespace Syft {
          */
         ELSynthesisResult run() const;
 
+        /**
+         * \brief Builds the arena: the product of the DFAs of all colours.
+         *
+         * \return The arena and the colour BDDs: the final states of colour i at
+         * index i, followed by their complements.
+         */
+        std::pair<SymbolicStateDfa, std::vector<CUDD::BDD>> build_arena() const;
+
+        std::shared_ptr<VarMgr> var_mgr() const { return var_mgr_; }
+
         // EmersonLei::OneStepSynReturn synthesize(std::string X, ELSynthesisResult result) const;
 
 
