@@ -28,6 +28,7 @@ int main(int argc, char** argv) {
     std::string env_file, agt_file, goal_file, hard_file, partition_file;
     int starting_player_id = 1;
     bool verbose = false;
+    bool properness = false, properness_only = false;
     app.add_option("-e,--env", env_file, "LTLf+ file with the environment assumption")
         ->required()->check(CLI::ExistingFile);
     app.add_option("-a,--agt", agt_file, "LTLf+ file with the agent assumption")
@@ -42,6 +43,9 @@ int main(int argc, char** argv) {
     app.add_option("-s,--starting-player", starting_player_id,
                    "Starting player:\nagent=1 (default);\nenvironment=0.");
     app.add_flag("-v,--verbose", verbose, "Print colour formulas and the time of each game");
+    app.add_flag("--properness", properness,
+                 "Also check whether phi_env and phi_agt meet the conditions of Proposition 2");
+    app.add_flag("--properness-only", properness_only, "Only run the properness test, not MAG");
     CLI11_PARSE(app, argc, argv);
 
     // One context for all formulas, so that equal subformulas get one colour.
@@ -55,7 +59,7 @@ int main(int argc, char** argv) {
     Syft::InputOutputPartition partition = Syft::InputOutputPartition::read_from_file(partition_file);
 
     Syft::MAGSynthesizer synthesizer(agt, env, goal, partition, starting_player, hard);
-    Syft::MAGResult result = synthesizer.run();
+    Syft::MAGResult result = synthesizer.run(!properness_only, properness || properness_only);
 
     if (verbose) {
         std::cout << "colours: " << result.n_colors << "\n"
@@ -68,6 +72,22 @@ int main(int argc, char** argv) {
                   << "time game phi_agt: " << result.seconds_agt << " s\n"
                   << "time game phi_agt && hard: " << result.seconds_hard << " s\n"
                   << "time game MAG: " << result.seconds_mag << " s" << std::endl;
+    }
+    auto yes_no = [](bool b) { return b ? "yes" : "no"; };
+    if (result.properness_checked) {
+        bool prop2 = result.env_proper && result.agt_proper && result.agt_syntactic_safety;
+        std::cout << "phi_env satisfiable: " << yes_no(result.env_satisfiable) << "\n"
+                  << "phi_env proper: " << yes_no(result.env_proper) << "\n"
+                  << "phi_agt satisfiable: " << yes_no(result.agt_satisfiable) << "\n"
+                  << "phi_agt proper for the agent: " << yes_no(result.agt_proper) << "\n"
+                  << "phi_agt safety (syntactic): " << yes_no(result.agt_syntactic_safety) << "\n"
+                  << "Proposition 2 applies: " << yes_no(prop2) << "\n"
+                  << "time properness test: " << result.seconds_arena + result.seconds_env +
+                         result.seconds_agt + result.seconds_properness << " s (arena "
+                  << result.seconds_arena << " s, games 1 and 2 "
+                  << result.seconds_env + result.seconds_agt << " s, cooperative games and checks "
+                  << result.seconds_properness << " s)" << std::endl;
+        if (properness_only) return 0;
     }
     if (!result.env_consistent) {
         std::cout << "MAG: the environment assumption is INCONSISTENT" << std::endl;
