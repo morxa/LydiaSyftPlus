@@ -14,8 +14,12 @@ environment (variable loaded_i) loads it.
 Writes env/agt/goal files, the partition, and the Boolean reductions
   eaa = phi_env -> (phi_agt && phi_goal)
   aae = phi_agt && (phi_env -> phi_goal)
-Usage: generate.py N {immediate,eventually} OUTDIR
-       generate.py N within OUTDIR K
+Each robot has one A(...) rule per player. With --compact-all, the A(...)
+rules of all robots are merged into one A(...) per player (an equivalent
+encoding with fewer colours); the AE rules stay as they are.
+
+Usage: generate.py N {immediate,eventually} OUTDIR [--compact-all]
+       generate.py N within OUTDIR K [--compact-all]
 """
 import sys
 from pathlib import Path
@@ -33,16 +37,27 @@ def within(var, k):
     return f
 
 
+def merge_a(rules):
+    """Merge the A(...) rules into one A(...), since A(f) && A(g) == A(f && g)."""
+    a = [r[2:-1] for r in rules if r.startswith("A(")]
+    rest = [r for r in rules if not r.startswith("A(")]
+    return (["A(" + conj(a) + ")"] if a else []) + rest
+
+
 def main():
-    n, goal_kind, out = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    args = [a for a in sys.argv[1:] if a != "--compact-all"]
+    compact = len(args) < len(sys.argv) - 1
+    n, goal_kind, out = int(args[0]), args[1], Path(args[2])
     assert goal_kind in ("immediate", "eventually", "within")
     if goal_kind == "within":
-        k = int(sys.argv[4])
+        k = int(args[3])
         assert k >= 1
     rs = range(1, n + 1)
-    env = conj([f"A(G(loaded{i} -> try{i}))" for i in rs]
-               + [f"AE(G(try{i} -> F(loaded{i})))" for i in rs])
-    agt = conj([f"A(G((try{i} && !loaded{i}) -> X(try{i})))" for i in rs])
+    env = [f"A(G(loaded{i} -> try{i}))" for i in rs] + [f"AE(G(try{i} -> F(loaded{i})))" for i in rs]
+    agt = [f"A(G((try{i} && !loaded{i}) -> X(try{i})))" for i in rs]
+    if compact:
+        env, agt = merge_a(env), merge_a(agt)
+    env, agt = conj(env), conj(agt)
     if goal_kind == "within":
         goal_parts = [f"E({within(f'loaded{i}', k)})" for i in rs]
     else:
