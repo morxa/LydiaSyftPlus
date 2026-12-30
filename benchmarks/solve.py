@@ -27,7 +27,8 @@ Usage:
 
 Prints one tab-separated line per run:
   instance  formalization  solver  result  seconds  max_rss_mb
-with result REALIZABLE, UNREALIZABLE, TIMEOUT, MEMOUT or ERROR, and for MAG
+with result REALIZABLE, UNREALIZABLE, TIMEOUT, MEMOUT (std::bad_alloc or an
+out-of-memory message), CRASH-SIG<n> (killed by signal n) or ERROR, and for MAG
 also ENV-INCONSISTENT or AGT-INCONSISTENT (the environment cannot enforce
 phi_env, or the agent cannot enforce phi_agt).
 """
@@ -145,6 +146,9 @@ def run_command(cmd, timeout, mem_mb):
         return "REALIZABLE", seconds, rss_mb, out
     if "bad_alloc" in out or "memory" in out.lower():
         return "MEMOUT", seconds, rss_mb, out
+    if os.WIFSIGNALED(status):
+        # e.g. SIGSEGV or SIGABRT when an allocation fails without bad_alloc
+        return f"CRASH-SIG{os.WTERMSIG(status)}", seconds, rss_mb, out
     return "ERROR", seconds, rss_mb, out
 
 
